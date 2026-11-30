@@ -12,15 +12,15 @@
             <button
                 id="audio-toggle"
                 type="button"
-                class="absolute right-8 top-8 z-30 p-3 transition hover:scale-110"
+                class="text-yellow-400 absolute right-8 top-8 z-30 p-3 transition hover:scale-110"
                 aria-label="Ton einschalten">
 
-                <svg id="audio-off" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="yellow" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
+                <svg id="audio-off" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
                     <path stroke-linecap="round" stroke-linejoin="round" 
                     d="M19.114 5.636a9 9 0 0 1 0 12.728M16.463 8.288a5.25 5.25 0 0 1 0 7.424M6.75 8.25l4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z" />
                 </svg>
 
-                <svg id="audio-on" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="yellow" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6 hidden">
+                <svg id="audio-on" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6 hidden">
                     <path stroke-linecap="round" stroke-linejoin="round"
                         d="M17.25 9.75 19.5 12m0 0 2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6 4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z" />
                 </svg>
@@ -79,6 +79,13 @@
         src="{{ asset('videos/dive-in.mp4') }}">
     </video>
 
+    <!-- Schwarzer Bildschirm -->
+    <div id="black-screen"
+        class="fixed inset-0 z-30 hidden bg-black">
+    </div>
+
+
+
     <script>
     const startButton = document.getElementById('start-tour');
     const bootScreen = document.getElementById('boot-screen');
@@ -100,21 +107,37 @@
     });
 
     const audioButton = document.getElementById('audio-toggle');
-const audioOff = document.getElementById('audio-off');
-const audioOn = document.getElementById('audio-on');
+    const audioOff = document.getElementById('audio-off');
+    const audioOn = document.getElementById('audio-on');
 
-let audioEnabled = false;
+    let audioEnabled = false;
 
-audioButton.addEventListener('click', () => {
+    audioButton.addEventListener('click', () => {
 
-    audioEnabled = !audioEnabled;
+        audioEnabled = !audioEnabled;
 
-    document.querySelectorAll('video').forEach(video => {
-        video.muted = !audioEnabled;
+        document.querySelectorAll('video').forEach(video => {
+            video.muted = !audioEnabled;
+        });
+
+        audioOff.classList.toggle('hidden', audioEnabled);
+        audioOn.classList.toggle('hidden', !audioEnabled);
+
     });
 
-    audioOff.classList.toggle('hidden', audioEnabled);
-    audioOn.classList.toggle('hidden', !audioEnabled);
+    diveVideo.addEventListener('ended', () => {
+
+    // Dive-in-Video ausblenden
+    diveVideo.classList.add('hidden');
+
+    // Schwarzen Bildschirm anzeigen
+    const blackScreen = document.getElementById('black-screen');
+    blackScreen.classList.remove('hidden');
+
+    // Kurz warten und zur nächsten Seite wechseln
+    setTimeout(() => {
+        window.location.href = "/rundgang";
+    }, 1500);
 
 });
     </script>
