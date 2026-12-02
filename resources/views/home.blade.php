@@ -1,34 +1,149 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-    <head>
-        @include('partials.head')
-    </head>
-    <body class="app-background relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-10 text-white antialiased">
-        <main id="boot-screen" class="glass-panel relative w-full max-w-3xl overflow-hidden rounded-[2rem] p-7 sm:p-12">
-            <div class="absolute inset-x-0 top-0 h-px bg-pink-200/70"></div>
 
-            <div class="mb-12 flex items-center justify-between gap-4">
-                <span class="text-xs font-semibold uppercase tracking-[0.3em] text-fuchsia-100">HTL OS</span>
-                <span class="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-cyan-100/80">VIRTUAL TOUR</span>
-            </div>
 
-            <p class="mb-3 text-sm font-medium tracking-wide text-cyan-100/75">HTL Villach · Interaktiver Rundgang</p>
-            <h1 class="max-w-2xl text-4xl font-semibold tracking-tight text-white sm:text-6xl">Tritt ein in eine neue Perspektive.</h1>
-            <p class="mt-5 max-w-xl text-base leading-7 text-slate-300/80">Erkunde die HTL Villach Bild für Bild und entdecke, was hinter den Türen liegt.</p>
+<head>
+    @include('partials.head')
+</head>
 
-            <div class="mt-12">
-                <div class="mb-3 flex items-center justify-between text-xs text-slate-300/70">
-                    <span id="boot-text">Rundgang wird vorbereitet …</span>
-                    <span>Bereit</span>
-                </div>
-                <div class="h-2 overflow-hidden rounded-full bg-white/10">
-                    <div id="boot-progress" class="gradient-accent h-full w-0 rounded-full shadow-[0_0_18px_rgba(230,163,184,0.25)] transition-[width] duration-500"></div>
-                </div>
-            </div>
+<body class="m-0 min-h-screen overflow-hidden bg-black antialiased">
 
-            <button id="start-tour" type="button" data-tour-url="{{ route('Rundgang') }}" disabled class="gradient-accent mt-8 inline-flex min-h-12 items-center justify-center gap-3 rounded-xl px-6 py-3 text-sm font-semibold text-stone-950 shadow-lg shadow-pink-200/15 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-100 focus-visible:ring-offset-2 focus-visible:ring-offset-stone-900">
-                Rundgang starten <span aria-hidden="true">→</span>
+    <div id="boot-screen"
+         class="relative flex h-screen w-full items-center justify-center overflow-hidden bg-black">
+            <button
+                id="audio-toggle"
+                type="button"
+                class="text-yellow-400 absolute right-8 top-8 z-30 p-3 transition hover:scale-110"
+                aria-label="Ton einschalten">
+
+                <svg id="audio-off" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" 
+                    d="M19.114 5.636a9 9 0 0 1 0 12.728M16.463 8.288a5.25 5.25 0 0 1 0 7.424M6.75 8.25l4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z" />
+                </svg>
+
+                <svg id="audio-on" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6 hidden">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M17.25 9.75 19.5 12m0 0 2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6 4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z" />
+                </svg>
+
             </button>
-        </main>
-    </body>
+
+        <video
+            autoplay
+            muted
+            loop
+            playsinline
+            src="{{ asset('videos/around.mp4') }}"
+            class="absolute inset-0 ">
+        </video>
+
+        <!-- Dunkle Ebene für bessere Lesbarkeit -->
+        <div class="absolute inset-0 bg-black/50"></div>
+
+        <!-- HTL_OS Logo und Schriftzug -->
+        <div class="relative z-10 flex flex-col items-center text-center">
+
+            <p class="mb-3 text-base font-bold tracking-[0.4em] text-yellow-400">
+                HTL VILLACH
+            </p>
+
+            <h1 class="text-9xl font-black font-bold  tracking-widest text-yellow-400 md:text-8xl">
+                HTL_OS
+            </h1>
+
+            <p class="mt-5 font-bold text-sm tracking-[0.3em] text-white">
+                VIRTUAL TOUR EXPERIENCE
+            </p>
+
+        
+        <button
+            type="button"
+            id="start-tour"
+            class="mt-10 rounded-md border-2 border-yellow-400 bg-yellow-400
+                px-8 py-4 font-bold uppercase tracking-widest text-black
+                transition duration-300
+                hover:bg-transparent hover:text-yellow-400
+                focus:outline-none focus:ring-4 focus:ring-yellow-400/50">
+
+            starten
+        </button>
+        </div>
+    </div>
+
+    
+    <video
+        id="dive-in"
+        class="fixed inset-0 z-20 hidden h-full w-full bg-black object-cover"
+        muted
+        playsinline
+        preload="auto"
+        src="{{ asset('videos/dive-in.mp4') }}">
+    </video>
+
+    <!-- Schwarzer Bildschirm -->
+    <div id="black-screen"
+        class="fixed inset-0 z-30 hidden bg-black">
+    </div>
+
+
+
+    <script>
+    const startButton = document.getElementById('start-tour');
+    const bootScreen = document.getElementById('boot-screen');
+    const diveVideo = document.getElementById('dive-in');
+
+    startButton.addEventListener('click', () => {
+
+        // Startbildschirm ausblenden
+        bootScreen.classList.add('hidden');
+
+        // Zweites Video anzeigen
+        diveVideo.classList.remove('hidden');
+
+        // Video starten
+        diveVideo.play().catch(error => {
+            console.error('Video konnte nicht gestartet werden:', error);
+        });
+
+    });
+
+    const audioButton = document.getElementById('audio-toggle');
+    const audioOff = document.getElementById('audio-off');
+    const audioOn = document.getElementById('audio-on');
+
+    let audioEnabled = false;
+
+    audioButton.addEventListener('click', () => {
+
+        audioEnabled = !audioEnabled;
+
+        document.querySelectorAll('video').forEach(video => {
+            video.muted = !audioEnabled;
+        });
+
+        audioOff.classList.toggle('hidden', audioEnabled);
+        audioOn.classList.toggle('hidden', !audioEnabled);
+
+    });
+
+    diveVideo.addEventListener('ended', () => {
+
+    // Dive-in-Video ausblenden
+    diveVideo.classList.add('hidden');
+
+    // Schwarzen Bildschirm anzeigen
+    const blackScreen = document.getElementById('black-screen');
+    blackScreen.classList.remove('hidden');
+
+    // Kurz warten und zur nächsten Seite wechseln
+    setTimeout(() => {
+        window.location.href = "/rundgang";
+    }, 1500);
+
+});
+    </script>
+
+</body>
+
 </html>
+
