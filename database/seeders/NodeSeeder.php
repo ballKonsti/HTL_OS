@@ -22,7 +22,20 @@ class NodeSeeder extends Seeder
             throw new RuntimeException("Manifest file not found at {$manifestPath}");
         }
 
-        /** @var list<array{name: string, pic_url: string, node_type: string, room_name: ?string}> $entries */
+        /** @var list<array{
+         *     name: string,
+         *     pic_url: string,
+         *     node_type?: string,
+         *     department?: ?string,
+         *     room_name?: ?string,
+         *     teacher_name?: ?string,
+         *     dialogue_text?: ?string,
+         *     start?: bool,
+         *     forward?: ?string,
+         *     back?: ?string,
+         *     left?: ?string,
+         *     right?: ?string
+         * }> $entries */
         $entries = json_decode(File::get($manifestPath), true, 512, JSON_THROW_ON_ERROR);
 
         if ($entries === []) {
@@ -32,26 +45,30 @@ class NodeSeeder extends Seeder
         DB::transaction(function () use ($entries): void {
             Node::query()->where('start', true)->update(['start' => false]);
 
-            /** @var list<Node> $createdNodes */
-            $createdNodes = [];
+            /** @var array<string, Node> $nodesByName */
+            $nodesByName = [];
 
             foreach ($entries as $index => $entry) {
-                $createdNodes[] = Node::updateOrCreate(
+                $nodesByName[$entry['name']] = Node::updateOrCreate(
                     ['name' => $entry['name']],
                     [
                         'pic_url' => $entry['pic_url'],
-                        'node_type' => $entry['node_type'],
-                        'room_name' => $entry['room_name'],
-                        'start' => $index === 0,
+                        'node_type' => $entry['node_type'] ?? 'hallway',
+                        'department' => $entry['department'] ?? null,
+                        'room_name' => $entry['room_name'] ?? null,
+                        'teacher_name' => $entry['teacher_name'] ?? null,
+                        'dialogue_text' => $entry['dialogue_text'] ?? null,
+                        'start' => (bool) ($entry['start'] ?? ($index === 0)),
                     ],
                 );
             }
 
-            $total = count($createdNodes);
-
-            foreach ($createdNodes as $index => $node) {
-                $node->back_id = $index > 0 ? $createdNodes[$index - 1]->id : null;
-                $node->forward_id = $index < $total - 1 ? $createdNodes[$index + 1]->id : null;
+            foreach ($entries as $entry) {
+                $node = $nodesByName[$entry['name']];
+                $node->forward_id = isset($entry['forward']) ? ($nodesByName[$entry['forward']]->id ?? null) : null;
+                $node->back_id = isset($entry['back']) ? ($nodesByName[$entry['back']]->id ?? null) : null;
+                $node->left_id = isset($entry['left']) ? ($nodesByName[$entry['left']]->id ?? null) : null;
+                $node->right_id = isset($entry['right']) ? ($nodesByName[$entry['right']]->id ?? null) : null;
                 $node->save();
             }
         });
