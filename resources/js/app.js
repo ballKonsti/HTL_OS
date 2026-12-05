@@ -1,3 +1,5 @@
+import { createEggTracker } from "./tour/eggs";
+
 const tourImage = document.querySelector("#tour-image");
 const tourCacheKey = "htl-os-tour-nodes";
 
@@ -98,6 +100,14 @@ function loadTour() {
     const maxCachedImages = 40;
     const decodedImages = new Map();
     const readyImages = new Set();
+    const eggTracker = createEggTracker({
+        onUnlock: () => {
+            if (currentNode) {
+                prefetchImagesAhead(currentNode);
+                updateTourUi();
+            }
+        },
+    });
 
     function showStatus(message) {
         if (status) {
@@ -106,7 +116,13 @@ function loadTour() {
     }
 
     function nodeForDirection(node, direction) {
-        return nodesById.get(Number(node[`${direction}_id`]));
+        const target = nodesById.get(Number(node[`${direction}_id`]));
+
+        if (!target || eggTracker.isNodeLocked(target)) {
+            return undefined;
+        }
+
+        return target;
     }
 
     function resolveImageUrl(url) {
@@ -229,6 +245,7 @@ function loadTour() {
         tourImage.src = imageUrl;
         tourImage.alt = `Rundgang: ${node.name}`;
         currentNode = node;
+        eggTracker.recordVisit(currentNode);
         prefetchImagesAhead(currentNode);
         updateTourUi();
     }
@@ -394,8 +411,8 @@ function loadTour() {
         return fetchTourNodes();
     }
 
-    getTourNodes()
-        .then((nodes) => {
+    Promise.all([getTourNodes(), eggTracker.loadEggs()])
+        .then(([nodes]) => {
             nodesById = new Map(nodes.map((node) => [Number(node.id), node]));
             const startNode = nodes.find((node) => node.start);
 
