@@ -8,6 +8,7 @@
 
     <p id="tour-status" class="pointer-events-none fixed inset-x-4 bottom-24 z-30 text-center text-sm text-white" aria-live="polite"></p>
 
+    <x-tour.bunker-unlock />
     <x-tour.room-view />
 </body>
 </html>

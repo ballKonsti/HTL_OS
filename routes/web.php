@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\EasterEggController;
 use App\Http\Controllers\Api\NodeController;
 use App\Livewire\Admin\Manager;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +21,8 @@ Route::prefix('api')
     ->group(function (): void {
         Route::get('nodes', [NodeController::class, 'index'])->name('nodes.index');
         Route::get('nodes/{node}', [NodeController::class, 'show'])->name('nodes.show');
+        Route::get('eggs', [EasterEggController::class, 'index'])->name('eggs.index');
+        Route::post('eggs/check', [EasterEggController::class, 'check'])->name('eggs.check');
     });
 
 Route::view('Rundgang', 'pics')->name('Rundgang');
