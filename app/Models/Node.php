@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Cache;
 
 #[Fillable([
     'pic_url',
@@ -25,6 +26,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Node extends Model
 {
+    public const string GRAPH_CACHE_KEY = 'nodes.graph.all';
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => Cache::forget(self::GRAPH_CACHE_KEY));
+        static::deleted(fn () => Cache::forget(self::GRAPH_CACHE_KEY));
+    }
+
     protected function casts(): array
     {
         return [

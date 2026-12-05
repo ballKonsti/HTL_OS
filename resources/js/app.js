@@ -80,7 +80,6 @@ function loadTour() {
         document.querySelectorAll("[data-arrow], [data-tour-direction]"),
     );
     const status = document.querySelector("#tour-status");
-    const loading = document.querySelector("#tour-loading");
     const location = document.querySelector("#hud-location");
     const hint = document.querySelector("#hud-hint");
     const enterPrompt = document.querySelector("#enter-prompt");
@@ -93,11 +92,12 @@ function loadTour() {
     const roomGallery = document.querySelector("#room-gallery");
 
     let currentNode;
-    let isTransitioning = false;
+    let navigationToken = 0;
     let nodesById;
-    let nextForwardImage;
     let touchStart;
-    const prefetchedImages = new Set();
+    const maxCachedImages = 40;
+    const decodedImages = new Map();
+    const readyImages = new Set();
 
     function showStatus(message) {
         if (status) {
@@ -105,81 +105,89 @@ function loadTour() {
         }
     }
 
-    function setLoading(isLoading) {
-        if (loading) {
-            loading.hidden = !isLoading;
-        }
-
-        tourImage.setAttribute?.("aria-busy", String(isLoading));
-    }
-
     function nodeForDirection(node, direction) {
         return nodesById.get(Number(node[`${direction}_id`]));
     }
 
-    function prefetchImage(url) {
-        const imageUrl = new URL(url, window.location.href).href;
-
-        if (prefetchedImages.has(imageUrl)) {
-            return;
-        }
-
-        const link = document.createElement("link");
-        link.rel = "prefetch";
-        link.as = "image";
-        link.href = imageUrl;
-        document.head?.append(link);
-        prefetchedImages.add(imageUrl);
+    function resolveImageUrl(url) {
+        return new URL(url, window.location.href).href;
     }
 
-    function prefetchImagesAhead(startNode, count = 5) {
+    function preloadImage(url) {
+        const imageUrl = resolveImageUrl(url);
+
+        if (decodedImages.has(imageUrl)) {
+            const existing = decodedImages.get(imageUrl);
+            decodedImages.delete(imageUrl);
+            decodedImages.set(imageUrl, existing);
+
+            return existing;
+        }
+
+        if (decodedImages.size >= maxCachedImages) {
+            const oldestUrl = decodedImages.keys().next().value;
+            decodedImages.delete(oldestUrl);
+            readyImages.delete(oldestUrl);
+        }
+
+        const image = new Image();
+        image.src = imageUrl;
+
+        const promise = image
+            .decode()
+            .catch(() => new Promise((resolve, reject) => {
+                if (image.complete && image.naturalWidth > 0) {
+                    resolve();
+
+                    return;
+                }
+
+                image.addEventListener("load", () => resolve(), { once: true });
+                image.addEventListener("error", () => reject(new Error("Image load failed")), { once: true });
+            }))
+            .then(() => {
+                readyImages.add(imageUrl);
+
+                return image;
+            })
+            .catch((error) => {
+                decodedImages.delete(imageUrl);
+                readyImages.delete(imageUrl);
+                throw error;
+            });
+
+        decodedImages.set(imageUrl, promise);
+
+        return promise;
+    }
+
+    function preloadChain(startNode, direction, count) {
         let node = startNode;
         const visitedNodeIds = new Set([Number(startNode.id)]);
 
         for (let index = 0; index < count; index++) {
-            const nextNode = nodeForDirection(node, "forward");
+            const nextNode = nodeForDirection(node, direction);
 
             if (!nextNode?.pic_url || visitedNodeIds.has(Number(nextNode.id))) {
                 break;
             }
 
-            prefetchImage(nextNode.pic_url);
+            preloadImage(nextNode.pic_url).catch(() => {});
             visitedNodeIds.add(Number(nextNode.id));
             node = nextNode;
         }
+    }
 
-        ["back", "left", "right"].forEach((direction) => {
+    function prefetchImagesAhead(startNode) {
+        preloadChain(startNode, "forward", 8);
+        preloadChain(startNode, "back", 4);
+
+        ["left", "right"].forEach((direction) => {
             const nextNode = nodeForDirection(startNode, direction);
 
             if (nextNode?.pic_url) {
-                prefetchImage(nextNode.pic_url);
+                preloadImage(nextNode.pic_url).catch(() => {});
             }
-        });
-    }
-
-    async function preloadImage(url) {
-        const image = new Image();
-        image.src = url;
-        await image.decode();
-
-        return image;
-    }
-
-    function prepareNextForwardImage(node) {
-        const nextNode = nodeForDirection(node, "forward");
-
-        if (!nextNode?.pic_url) {
-            nextForwardImage = null;
-
-            return;
-        }
-
-        const imageUrl = new URL(nextNode.pic_url, window.location.href).href;
-        const promise = preloadImage(imageUrl);
-
-        nextForwardImage = { url: imageUrl, promise };
-        promise.catch(() => {
-            nextForwardImage = null;
         });
     }
 
@@ -222,12 +230,11 @@ function loadTour() {
         tourImage.alt = `Rundgang: ${node.name}`;
         currentNode = node;
         prefetchImagesAhead(currentNode);
-        prepareNextForwardImage(currentNode);
         updateTourUi();
     }
 
     async function moveToDirection(direction) {
-        if (isTransitioning || roomView?.open) {
+        if (roomView?.open) {
             return;
         }
 
@@ -237,24 +244,32 @@ function loadTour() {
             return;
         }
 
-        isTransitioning = true;
-        setLoading(true);
-        showStatus("Nächstes Bild wird geladen …");
+        const token = ++navigationToken;
+        const imageUrl = resolveImageUrl(nextNode.pic_url);
+
+        if (readyImages.has(imageUrl)) {
+            updateCurrentNode(nextNode, imageUrl);
+            showStatus("");
+
+            return;
+        }
 
         try {
-            const imageUrl = new URL(nextNode.pic_url, window.location.href).href;
-            const image = nextForwardImage?.url === imageUrl
-                ? await nextForwardImage.promise
-                : await preloadImage(imageUrl);
+            await preloadImage(imageUrl);
 
-            updateCurrentNode(nextNode, image.src);
+            if (token !== navigationToken) {
+                return;
+            }
+
+            updateCurrentNode(nextNode, imageUrl);
             showStatus("");
         } catch (error) {
+            if (token !== navigationToken) {
+                return;
+            }
+
             console.error("Das nächste Bild konnte nicht geladen werden.", error);
             showStatus("Dieses Bild konnte nicht geladen werden.");
-        } finally {
-            setLoading(false);
-            isTransitioning = false;
         }
     }
 
@@ -389,11 +404,9 @@ function loadTour() {
             }
 
             updateCurrentNode(startNode, startNode.pic_url);
-            setLoading(false);
         })
         .catch((error) => {
             console.error(error);
-            setLoading(false);
             showStatus(error.message);
         });
 }
