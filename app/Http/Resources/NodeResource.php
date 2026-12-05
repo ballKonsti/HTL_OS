@@ -29,7 +29,13 @@ class NodeResource extends JsonResource
             'teacher_name' => $this->teacher_name,
             'teacher_image' => $this->teacher_image ? Storage::url($this->teacher_image) : null,
             'dialogue_text' => $this->dialogue_text,
-            'project_images' => $this->project_images ?? [],
+            'project_images' => collect($this->project_images ?? [])
+                ->filter(fn (mixed $path): bool => is_string($path) && filled($path))
+                ->map(fn (string $path): string => str_starts_with($path, '/') || str_starts_with($path, 'http://') || str_starts_with($path, 'https://')
+                    ? $path
+                    : Storage::url($path))
+                ->values()
+                ->all(),
             'start' => $this->start,
         ];
     }

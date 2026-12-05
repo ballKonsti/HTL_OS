@@ -8,13 +8,14 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 class Manager extends Component
 {
     use WithFileUploads;
 
-    public $photo;
+    public ?TemporaryUploadedFile $photo = null;
 
     public ?string $forward_id = null;
 
@@ -36,6 +37,7 @@ class Manager extends Component
     {
         $directionRules = [
             'nullable',
+            'string',
             'exists:nodes,name',
             Rule::notIn(filled($this->name) ? [$this->name] : []),
         ];
@@ -64,6 +66,33 @@ class Manager extends Component
     {
         $validated = $this->validate();
 
+        $directions = [
+            'forward_id' => $this->forward_id,
+            'back_id' => $this->back_id,
+            'left_id' => $this->left_id,
+            'right_id' => $this->right_id,
+        ];
+
+        $directionIds = $this->resolveNodeIds(array_values($directions));
+
+        foreach ($directions as $field => $targetName) {
+            if (blank($targetName)) {
+                continue;
+            }
+
+            if (! array_key_exists($targetName, $directionIds)) {
+                $this->addError($field, 'Node does not exist.');
+
+                return;
+            }
+
+            if ($this->editingId !== null && $directionIds[$targetName] === $this->editingId) {
+                $this->addError($field, 'A node cannot link to itself.');
+
+                return;
+            }
+        }
+
         $node = $this->editingId ? Node::findOrFail($this->editingId) : new Node;
         $replacedPhoto = null;
 
@@ -71,13 +100,6 @@ class Manager extends Component
             $replacedPhoto = $node->pic_url;
             $node->pic_url = $this->photo->store('pictures', 'public');
         }
-
-        $directionIds = $this->resolveNodeIds([
-            $this->forward_id,
-            $this->back_id,
-            $this->left_id,
-            $this->right_id,
-        ]);
 
         $node->forward_id = $directionIds[$this->forward_id] ?? null;
         $node->back_id = $directionIds[$this->back_id] ?? null;
