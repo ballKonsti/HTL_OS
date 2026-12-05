@@ -97,18 +97,18 @@ Ein `null` heißt **„Hier geht's nicht weiter.“** 🧱
 - [x] Bilder-Upload freischalten
 - [x] Nodes speichern und verknüpfen
 - [x] Live-Bildvorschau
-- [ ] Dropdowns für Verbindungen
-- [ ] Bearbeiten-Modus + Raum-Infos
-- [ ] API-Portal öffnen (`/api/nodes`)
+- [x] Dropdowns für Verbindungen
+- [x] Bearbeiten-Modus + Raum-Infos
+- [x] API-Portal öffnen (`/api/nodes`)
 
 **Akt II: Die Welt** 🌍
-- [ ] 3D-Szene mit Three.js
-- [ ] Bewegung per Scrollen, Tasten und Wischen
-- [ ] GSAP-Übergänge zwischen den Nodes
-- [ ] Stiegenhaus-Menü und Raum-Ansicht
+- [x] 3D-Szene mit Three.js
+- [x] Bewegung per Scrollen, Tasten und Wischen
+- [x] GSAP-Übergänge zwischen den Nodes
+- [x] Stiegenhaus-Menü und Raum-Ansicht
 
 **Akt III: Das Finale** 🏆
-- [ ] ??? 🥚
+- [x] ??? 🥚
 - [ ] Mobile-Feinschliff
 - [ ] Release auf dem Schul-Server
 
