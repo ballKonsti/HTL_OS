@@ -33,6 +33,22 @@ class Manager extends Component
 
     public bool $start = false;
 
+    public string $node_type = 'hallway';
+
+    public ?string $department = null;
+
+    public ?string $room_name = null;
+
+    public ?string $teacher_name = null;
+
+    public ?string $dialogue_text = null;
+
+    /** @var array<int, TemporaryUploadedFile> */
+    public array $project_images = [];
+
+    /** @var array<int, string> */
+    public array $existingProjectImages = [];
+
     protected function rules(): array
     {
         $directionRules = [
@@ -59,6 +75,13 @@ class Manager extends Component
                 'max:50',
                 Rule::unique('nodes', 'name')->ignore($this->editingId),
             ],
+            'node_type' => ['required', 'string', Rule::in(['hallway', 'room', 'stairwell', 'bunker'])],
+            'department' => ['nullable', 'string', 'max:100'],
+            'room_name' => ['nullable', 'string', 'max:100'],
+            'teacher_name' => ['nullable', 'string', 'max:100'],
+            'dialogue_text' => ['nullable', 'string', 'max:2000'],
+            'project_images' => ['nullable', 'array'],
+            'project_images.*' => ['image', 'max:51200'],
         ];
     }
 
@@ -106,6 +129,20 @@ class Manager extends Component
         $node->left_id = $directionIds[$this->left_id] ?? null;
         $node->right_id = $directionIds[$this->right_id] ?? null;
         $node->name = $validated['name'];
+        $node->node_type = $validated['node_type'];
+        $node->department = filled($validated['department'] ?? null) ? $validated['department'] : null;
+        $node->room_name = filled($validated['room_name'] ?? null) ? $validated['room_name'] : null;
+        $node->teacher_name = filled($validated['teacher_name'] ?? null) ? $validated['teacher_name'] : null;
+        $node->dialogue_text = filled($validated['dialogue_text'] ?? null) ? $validated['dialogue_text'] : null;
+
+        if ($this->project_images !== []) {
+            $storedProjectImages = array_map(
+                fn (TemporaryUploadedFile $file): string => $file->store('pictures/projects', 'public'),
+                $this->project_images,
+            );
+            $node->project_images = array_values(array_merge($this->existingProjectImages, $storedProjectImages));
+        }
+
         $node->save();
 
         if ($replacedPhoto && $replacedPhoto !== $node->pic_url) {
@@ -128,11 +165,17 @@ class Manager extends Component
         $this->editingId = $node->id;
         $this->existingPicUrl = $node->pic_url;
         $this->name = $node->name;
+        $this->node_type = $node->node_type ?: 'hallway';
+        $this->department = $node->department;
+        $this->room_name = $node->room_name;
+        $this->teacher_name = $node->teacher_name;
+        $this->dialogue_text = $node->dialogue_text;
+        $this->existingProjectImages = array_values(array_filter($node->project_images ?? [], is_string(...)));
         $this->forward_id = $node->forward?->name;
         $this->back_id = $node->back?->name;
         $this->left_id = $node->left?->name;
         $this->right_id = $node->right?->name;
-        $this->reset('photo');
+        $this->reset(['photo', 'project_images']);
         $this->resetValidation();
     }
 
@@ -225,6 +268,13 @@ class Manager extends Component
             'editingId',
             'existingPicUrl',
             'start',
+            'node_type',
+            'department',
+            'room_name',
+            'teacher_name',
+            'dialogue_text',
+            'project_images',
+            'existingProjectImages',
         ]);
         $this->resetValidation();
     }
