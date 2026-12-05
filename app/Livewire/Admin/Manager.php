@@ -34,6 +34,12 @@ class Manager extends Component
 
     protected function rules(): array
     {
+        $directionRules = [
+            'nullable',
+            'exists:nodes,name',
+            Rule::notIn(filled($this->name) ? [$this->name] : []),
+        ];
+
         return [
             'photo' => [
                 Rule::requiredIf($this->editingId === null),
@@ -41,16 +47,15 @@ class Manager extends Component
                 'image',
                 'max:51200',
             ],
-            'forward_id' => ['nullable', 'exists:nodes,name'],
-            'back_id' => ['nullable', 'exists:nodes,name'],
-            'right_id' => ['nullable', 'exists:nodes,name'],
-            'left_id' => ['nullable', 'exists:nodes,name'],
+            'forward_id' => $directionRules,
+            'back_id' => $directionRules,
+            'right_id' => $directionRules,
+            'left_id' => $directionRules,
             'name' => [
                 'required',
                 'alpha_dash',
                 'max:50',
                 Rule::unique('nodes', 'name')->ignore($this->editingId),
-
             ],
         ];
     }
@@ -67,12 +72,18 @@ class Manager extends Component
             $node->pic_url = $this->photo->store('pictures', 'public');
         }
 
-        $node->forward_id = $this->nodeIdFor($this->forward_id);
-        $node->back_id = $this->nodeIdFor($this->back_id);
-        $node->left_id = $this->nodeIdFor($this->left_id);
-        $node->right_id = $this->nodeIdFor($this->right_id);
+        $directionIds = $this->resolveNodeIds([
+            $this->forward_id,
+            $this->back_id,
+            $this->left_id,
+            $this->right_id,
+        ]);
+
+        $node->forward_id = $directionIds[$this->forward_id] ?? null;
+        $node->back_id = $directionIds[$this->back_id] ?? null;
+        $node->left_id = $directionIds[$this->left_id] ?? null;
+        $node->right_id = $directionIds[$this->right_id] ?? null;
         $node->name = $validated['name'];
-        $this->start = (bool) $node->start;
         $node->save();
 
         if ($replacedPhoto && $replacedPhoto !== $node->pic_url) {
@@ -84,7 +95,13 @@ class Manager extends Component
 
     public function edit(int $id): void
     {
-        $node = Node::findOrFail($id);
+        $node = Node::with([
+            'forward:id,name',
+            'back:id,name',
+            'left:id,name',
+            'right:id,name',
+        ])->findOrFail($id);
+
         $this->start = (bool) $node->start;
         $this->editingId = $node->id;
         $this->existingPicUrl = $node->pic_url;
@@ -97,13 +114,22 @@ class Manager extends Component
         $this->resetValidation();
     }
 
-    private function nodeIdFor(?string $name): ?int
+    /**
+     * @param  array<int, ?string>  $names
+     * @return array<string, int>
+     */
+    private function resolveNodeIds(array $names): array
     {
-        if (blank($name)) {
-            return null;
+        $filtered = array_values(array_unique(array_filter($names, filled(...))));
+
+        if ($filtered === []) {
+            return [];
         }
 
-        return Node::where('name', $name)->value('id');
+        return Node::query()
+            ->whereIn('name', $filtered)
+            ->pluck('id', 'name')
+            ->all();
     }
 
     public function loadNext(): void
@@ -154,11 +180,11 @@ class Manager extends Component
         $node = Node::findOrFail($id);
         $picUrl = $node->pic_url;
 
-        DB::transaction(function () use ($node): void {
-            $node->delete();
-        });
+        $node->delete();
 
-        Storage::disk('public')->delete($picUrl);
+        if (filled($picUrl)) {
+            Storage::disk('public')->delete($picUrl);
+        }
 
         if ($this->editingId === $id) {
             $this->resetForm();
@@ -183,12 +209,20 @@ class Manager extends Component
 
     public function render(): View
     {
+        $previewUrl = match (true) {
+            (bool) $this->photo?->isPreviewable() => $this->photo->temporaryUrl(),
+            filled($this->existingPicUrl) => Storage::disk('public')->url($this->existingPicUrl),
+            default => null,
+        };
+
         return view('admin-dashboard', [
-            'nodes' => Node::orderBy('id')->get(),
-            'previewUrl' => $this->photo?->isPreviewable() ? $this->photo->temporaryUrl() : ($this->existingPicUrl ? asset('storage/'.$this->existingPicUrl) : null),
+            'nodes' => Node::query()
+                ->select(['id', 'name', 'pic_url', 'start'])
+                ->orderBy('id')
+                ->get(),
+            'previewUrl' => $previewUrl,
             'start' => $this->start,
             'editingId' => $this->editingId,
         ])->layout('layouts::admin');
-
     }
 }

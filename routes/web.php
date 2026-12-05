@@ -13,12 +13,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 require __DIR__.'/settings.php';
-Route::get('/api/nodes', [NodeController::class, 'index'])
-    ->middleware('throttle:120,1')
-    ->name('api.nodes.index');
 
-Route::get('api/nodes/{node}', [NodeController::class, 'show'])
+Route::prefix('api')
     ->middleware('throttle:120,1')
-    ->name('api.nodes.show');
+    ->name('api.')
+    ->group(function (): void {
+        Route::get('nodes', [NodeController::class, 'index'])->name('nodes.index');
+        Route::get('nodes/{node}', [NodeController::class, 'show'])->name('nodes.show');
+    });
 
 Route::view('Rundgang', 'pics')->name('Rundgang');
