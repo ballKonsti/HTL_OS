@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Node;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use RuntimeException;
@@ -54,5 +55,7 @@ class NodeSeeder extends Seeder
                 $node->save();
             }
         });
+
+        Cache::forget(Node::GRAPH_CACHE_KEY);
     }
 }
