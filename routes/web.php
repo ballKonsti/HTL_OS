@@ -26,4 +26,5 @@ Route::prefix('api')
     });
 
 Route::view('Rundgang', 'pics')->name('Rundgang');
+Route::view('tour', 'tour')->name('tour');
 Route::view('design-preview', 'design-preview')->name('design.preview');

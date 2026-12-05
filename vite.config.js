@@ -11,6 +11,7 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/js/graph-viewer.js',
                 'resources/js/passkeys.js',
+                'resources/js/tour/main.js',
             ],
             refresh: true,
             fonts: [
