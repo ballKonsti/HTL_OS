@@ -26,6 +26,14 @@
     --color-accent: var(--color-neutral-800);
     --color-accent-content: var(--color-neutral-800);
     --color-accent-foreground: var(--color-white);
+
+    --color-htl-pink: #e6a3b8;
+    --color-dept-informatik: #ec4899;
+    --color-dept-bautechnik: #f59e0b;
+    --color-dept-elektrotechnik: #38bdf8;
+    --color-dept-innenarchitektur: #a78bfa;
+    --color-dept-medientechnik: #fb7185;
+    --color-dept-netzwerktechnik: #34d399;
 }
 
 @layer theme {
